@@ -1,0 +1,6 @@
+{
+  "name": "Biomechanics",
+  "description": "Interactive 3D lower-extremity and pelvic floor biomechanics atlas featuring 66 anatomically modelled muscles, kinematics, and pathokinematics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
