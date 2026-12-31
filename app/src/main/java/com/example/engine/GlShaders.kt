@@ -55,7 +55,7 @@ object GlShaders {
             float dKey  = max(dot(N, L_key), 0.0);
             float dFill = max(dot(N, L_fill), 0.0);
             float dRim  = max(dot(N, L_rim), 0.0);
-            float rimFresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+            float rimFresnel = pow(max(1.0 - max(dot(N, V), 0.0), 0.0001), 3.0);
 
             if (uIsGhost > 0.5) {
                 float ghostAlpha = clamp(0.16 + rimFresnel * 0.42, 0.0, 0.58) * uAlpha;
@@ -65,7 +65,7 @@ object GlShaders {
             }
 
             // Convert sRGB base color to linear space
-            vec3 albedo = pow(uBaseColor, vec3(2.2));
+            vec3 albedo = pow(max(uBaseColor, vec3(0.0001)), vec3(2.2));
 
             // HemisphereLight (#FFF8EE sky, #1C1914 ground, 0.55 intensity)
             float hemi = N.y * 0.5 + 0.5;
@@ -81,9 +81,9 @@ object GlShaders {
             // Matte bone base roughness (~0.48) + subtle clearcoat (~0.08, roughness ~0.60)
             vec3 H_key = normalize(L_key + V);
             vec3 H_rim = normalize(L_rim + V);
-            float baseSpec = pow(max(dot(N, H_key), 0.0), 26.0) * 0.14;
-            float clearcoat = pow(max(dot(N, H_key), 0.0), 12.0) * 0.08;
-            float rimSpec = pow(max(dot(N, H_rim), 0.0), 18.0) * 0.12;
+            float baseSpec = pow(max(dot(N, H_key), 0.0001), 26.0) * 0.14;
+            float clearcoat = pow(max(dot(N, H_key), 0.0001), 12.0) * 0.08;
+            float rimSpec = pow(max(dot(N, H_rim), 0.0001), 18.0) * 0.12;
 
             // Warm subtle rim separation against pure black #000000
             vec3 rimEdge = vec3(0.92, 0.86, 0.72) * rimFresnel * 0.24;
@@ -91,7 +91,7 @@ object GlShaders {
             vec3 linearColor = ambient + keyCol + fillCol + backCol + rimEdge + vec3(baseSpec + clearcoat + rimSpec);
             // ACESFilmic exposure 1.12 -> sRGB
             vec3 mapped = acesToneMap(linearColor * 1.12);
-            vec3 srgb = pow(mapped, vec3(1.0 / 2.2));
+            vec3 srgb = pow(max(mapped, vec3(0.0001)), vec3(1.0 / 2.2));
             gl_FragColor = vec4(srgb, uAlpha);
         }
     """
@@ -193,7 +193,7 @@ object GlShaders {
                 rawColor = mix(rawColor, tendonColor * 0.92, raphe * 0.55 * (1.0 - tendonFactor));
             }
 
-            vec3 albedo = pow(clamp(rawColor, 0.0, 1.0), vec3(2.2));
+            vec3 albedo = pow(clamp(rawColor, 0.0001, 1.0), vec3(2.2));
 
             // HemisphereLight (#FFF8EE sky, #1C1914 ground, 0.55 intensity)
             float hemi = Nb.y * 0.5 + 0.5;
@@ -216,14 +216,14 @@ object GlShaders {
 
             // Myofascial roughness (~0.55) + clearcoat sheen (0.22, roughness 0.45)
             vec3 H_key = normalize(L_key + V);
-            float specBase = pow(max(dot(Nb, H_key), 0.0), 18.0) * 0.14 * stria;
-            float clearcoat = pow(max(dot(Nb, H_key), 0.0), 34.0) * 0.22;
-            float rimFresnel = pow(1.0 - max(dot(N, V), 0.0), 2.6);
+            float specBase = pow(max(dot(Nb, H_key), 0.0001), 18.0) * 0.14 * stria;
+            float clearcoat = pow(max(dot(Nb, H_key), 0.0001), 34.0) * 0.22;
+            float rimFresnel = pow(max(1.0 - max(dot(N, V), 0.0), 0.0001), 2.6);
             vec3 rimGlow = albedo * rimFresnel * (0.34 + uSelectedGlow * 0.85);
 
             vec3 linearColor = ambient + keyCol + fillCol + backCol + rimGlow + vec3(specBase + clearcoat);
             vec3 mapped = acesToneMap(linearColor * 1.12);
-            vec3 srgb = pow(mapped, vec3(1.0 / 2.2));
+            vec3 srgb = pow(max(mapped, vec3(0.0001)), vec3(1.0 / 2.2));
             gl_FragColor = vec4(srgb, uAlpha);
         }
     """

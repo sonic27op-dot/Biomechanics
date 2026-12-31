@@ -106,6 +106,30 @@ class ZipMeshLoaderTest {
     }
 
     @Test
+    fun inferSideFromFileNameAvoidsSubstringFalsePositives() {
+        assertEquals(
+            Side.LEFT,
+            CustomSkeletonRig.inferSideFromFileName("left_rectus_femoris.glb", Side.RIGHT)
+        )
+        assertEquals(
+            Side.LEFT,
+            CustomSkeletonRig.inferSideFromFileName("m_rectus_femoris_l.glb", Side.RIGHT)
+        )
+        assertEquals(
+            Side.RIGHT,
+            CustomSkeletonRig.inferSideFromFileName("rectus_femoris_r.glb", Side.LEFT)
+        )
+        assertEquals(
+            Side.LEFT,
+            CustomSkeletonRig.inferSideFromFileName("vastus_lateralis.glb", Side.LEFT)
+        )
+        assertEquals(
+            Side.RIGHT,
+            CustomSkeletonRig.inferSideFromFileName("vastus_lateralis.glb", Side.RIGHT)
+        )
+    }
+
+    @Test
     fun cacheSizeFormattingAndSlotKindHelpers() {
         assertEquals("0.0 MB", com.example.data.MeshStorageRepository.formatCacheSizeMb(0L))
         assertEquals("0.01 MB", com.example.data.MeshStorageRepository.formatCacheSizeMb(10 * 1024L))

@@ -196,20 +196,24 @@ class CustomSkeletonRig(
             BoneId.TOES_R -> CustomPivotId.TOE_R
         }
 
-        fun pivotForMuscle(muscle: MuscleDef, side: Side, fileNameHint: String? = null): CustomPivotId {
-            // Tokenize filename stem so substrings like "_longus" or "_lateralis" don't misread as "_l"
-            val stem = fileNameHint
+        fun inferSideFromFileName(fileName: String?, fallback: Side): Side {
+            // Tokenize filename stem so substrings like "_longus", "_lateralis", or "_rectus" don't misread as "_l" or "_r"
+            val stem = fileName
                 ?.substringAfterLast('/')
                 ?.substringAfterLast('\\')
                 ?.substringBeforeLast('.')
                 ?.lowercase()
                 .orEmpty()
             val tokens = stem.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }.toSet()
-            val explicitSide = when {
+            return when {
                 "r" in tokens || "right" in tokens || "dx" in tokens -> Side.RIGHT
                 "l" in tokens || "left" in tokens || "sx" in tokens -> Side.LEFT
-                else -> side
+                else -> fallback
             }
+        }
+
+        fun pivotForMuscle(muscle: MuscleDef, side: Side, fileNameHint: String? = null): CustomPivotId {
+            val explicitSide = inferSideFromFileName(fileNameHint, side)
             val bone = if (explicitSide == Side.LEFT) {
                 muscle.originAttach.bone
             } else {

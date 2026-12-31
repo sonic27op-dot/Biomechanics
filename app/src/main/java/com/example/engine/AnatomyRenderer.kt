@@ -3,6 +3,7 @@ package com.example.engine
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
+import android.util.Log
 import com.example.data.*
 import kotlin.math.*
 import javax.microedition.khronos.egl.EGLConfig
@@ -606,10 +607,7 @@ class AnatomyRenderer(
             if (!customRecords.isNullOrEmpty() && customRig != null) {
                 for (rec in customRecords) {
                     val gpu = customGpuMeshCache[rec.id] ?: continue
-                    val inferredSide = when {
-                        rec.fileName.lowercase().contains("_r") || rec.fileName.lowercase().contains("right") -> Side.RIGHT
-                        else -> Side.LEFT
-                    }
+                    val inferredSide = CustomSkeletonRig.inferSideFromFileName(rec.fileName, Side.LEFT)
                     val inv = involvementByKey["${muscle.id}_${inferredSide.name}"] ?: involvementByKey[muscle.id]
                     val isSelected = inv != null && inv.id == selectedStructureId
                     val color = when {
@@ -956,18 +954,43 @@ class AnatomyRenderer(
     private fun createProgram(vs: String, fs: String): Int {
         val vShader = compileShader(GLES20.GL_VERTEX_SHADER, vs)
         val fShader = compileShader(GLES20.GL_FRAGMENT_SHADER, fs)
-        return GLES20.glCreateProgram().also { p ->
-            GLES20.glAttachShader(p, vShader)
-            GLES20.glAttachShader(p, fShader)
-            GLES20.glLinkProgram(p)
+        if (vShader == 0 || fShader == 0) {
+            if (vShader != 0) GLES20.glDeleteShader(vShader)
+            if (fShader != 0) GLES20.glDeleteShader(fShader)
+            return 0
         }
+        val program = GLES20.glCreateProgram()
+        GLES20.glAttachShader(program, vShader)
+        GLES20.glAttachShader(program, fShader)
+        GLES20.glLinkProgram(program)
+        val linkStatus = IntArray(1)
+        GLES20.glGetProgramiv(program, GLES20.GL_LINK_STATUS, linkStatus, 0)
+        if (linkStatus[0] == 0) {
+            Log.e("AnatomyRenderer", "Program link failed: ${GLES20.glGetProgramInfoLog(program)}")
+            GLES20.glDeleteProgram(program)
+            GLES20.glDeleteShader(vShader)
+            GLES20.glDeleteShader(fShader)
+            return 0
+        }
+        GLES20.glDeleteShader(vShader)
+        GLES20.glDeleteShader(fShader)
+        return program
     }
 
-    private fun compileShader(type: Int, src: String): Int =
-        GLES20.glCreateShader(type).also { s ->
-            GLES20.glShaderSource(s, src)
-            GLES20.glCompileShader(s)
+    private fun compileShader(type: Int, src: String): Int {
+        val shader = GLES20.glCreateShader(type)
+        GLES20.glShaderSource(shader, src)
+        GLES20.glCompileShader(shader)
+        val compileStatus = IntArray(1)
+        GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, compileStatus, 0)
+        if (compileStatus[0] == 0) {
+            val label = if (type == GLES20.GL_VERTEX_SHADER) "vertex" else "fragment"
+            Log.e("AnatomyRenderer", "Shader ($label) compile failed: ${GLES20.glGetShaderInfoLog(shader)}")
+            GLES20.glDeleteShader(shader)
+            return 0
         }
+        return shader
+    }
 
     private fun colorForState(state: MuscleStateType): FloatArray = when (state) {
         MuscleStateType.CONTRACTING -> COLOR_ACTIVE
